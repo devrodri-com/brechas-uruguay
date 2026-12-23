@@ -132,6 +132,22 @@
       }
     }
 
+    function mostrarOpcionEnfocada() {
+      const fila = document.activeElement.closest('.filter-option');
+      if (!fila || !menu.contains(fila) || !menu.matches(':popover-open')
+        || menu.scrollHeight <= menu.clientHeight) return;
+      const { top, bottom } = fila.getBoundingClientRect();
+      const inicio = menu.getBoundingClientRect().top + menu.clientTop;
+      const fin = inicio + menu.clientHeight;
+      if (top < inicio) menu.scrollTop += top - inicio;
+      else if (bottom > fin) menu.scrollTop += bottom - fin;
+    }
+
+    function redimensionarMenu() {
+      acomodarMenu();
+      mostrarOpcionEnfocada();
+    }
+
     function cerrar() {
       const centrado = menuCentrado();
       menu.hidePopover();
@@ -147,29 +163,19 @@
     menu.addEventListener('toggle', (evento) => {
       if (evento.newState === 'open') {
         acomodarMenu();
-        vista.addEventListener('resize', acomodarMenu);
+        vista.addEventListener('resize', redimensionarMenu);
         vista.addEventListener('scroll', acomodarMenu, { passive: true });
         window.addEventListener('scroll', acomodarMenu, { passive: true });
         menu.querySelector(':checked').focus({ preventScroll: true });
+        mostrarOpcionEnfocada();
       } else {
-        vista.removeEventListener('resize', acomodarMenu);
+        vista.removeEventListener('resize', redimensionarMenu);
         vista.removeEventListener('scroll', acomodarMenu);
         window.removeEventListener('scroll', acomodarMenu);
         menu.classList.remove('filter-menu-viewport');
       }
     });
-    menu.addEventListener('focusin', (evento) => {
-      const fila = evento.target.closest('.filter-option');
-      if (!fila || menu.scrollHeight <= menu.clientHeight) return;
-      requestAnimationFrame(() => {
-        if (!fila.contains(document.activeElement) || !menu.matches(':popover-open')) return;
-        const { top, bottom } = fila.getBoundingClientRect();
-        const inicio = menu.getBoundingClientRect().top + menu.clientTop;
-        const fin = inicio + menu.clientHeight;
-        if (top < inicio) menu.scrollTop += top - inicio;
-        else if (bottom > fin) menu.scrollTop += bottom - fin;
-      });
-    });
+    menu.addEventListener('focusin', () => requestAnimationFrame(mostrarOpcionEnfocada));
     campo.addEventListener('focusout', (evento) => {
       const siguiente = evento.relatedTarget;
       if (siguiente && !campo.contains(siguiente) && menu.matches(':popover-open')) {

@@ -1,0 +1,136 @@
+(() => {
+  // Búsqueda adaptada de Brechas.es, Miguel Ángel Durán. Licencia MIT en LICENSE.txt.
+  const normalizar = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const palabras = (consulta) => normalizar(consulta).split(/\s+/).filter(Boolean);
+  const contiene = (texto, buscadas) => buscadas.every((palabra) => texto.includes(palabra));
+
+  const entrada = document.querySelector('#buscar');
+  const limpiar = document.querySelector('#limpiar');
+  const filtros = document.querySelector('#filtros');
+  const anio = document.querySelector('#anio');
+  const sector = document.querySelector('#sector');
+  const limpiarFiltros = document.querySelector('#limpiar-filtros');
+  const descargar = document.querySelector('#descargar-csv');
+  const resultados = document.querySelector('#resultados');
+  const lista = document.querySelector('#casos');
+  const vacio = document.querySelector('#sin-resultados');
+  const fichas = Array.from(lista.children, (ficha) => {
+    const fecha = ficha.querySelector('time').dateTime;
+    return {
+      ficha,
+      fecha,
+      anio: fecha.slice(0, 4),
+      sector: ficha.querySelector('.sector').textContent.trim(),
+      entidad: ficha.querySelector('.case-title strong').textContent.trim(),
+      caso: ficha.querySelector('.case-title span').textContent.trim(),
+      fuente: ficha.querySelector('.source').href,
+      texto: normalizar(`${ficha.querySelector('summary').textContent} ${ficha.querySelector('.case-details').textContent} ${ficha.dataset.search ?? ''}`),
+    };
+  });
+
+  const anios = [...new Set(fichas.map((ficha) => ficha.anio))].sort((a, b) => Number(b) - Number(a));
+  const sectores = [...new Set(fichas.map((ficha) => ficha.sector))].sort((a, b) => a.localeCompare(b, 'es-UY'));
+  for (const valor of anios) anio.add(new Option(valor, valor));
+  for (const valor of sectores) sector.add(new Option(valor, valor));
+
+  const inicial = new URLSearchParams(location.search);
+  if (anios.includes(inicial.get('anio'))) anio.value = inicial.get('anio');
+  if (sectores.includes(inicial.get('sector'))) sector.value = inicial.get('sector');
+
+  function persistirFiltros() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    const url = new URL(location.href);
+    for (const control of [anio, sector]) {
+      if (control.value) url.searchParams.set(control.id, control.value);
+      else url.searchParams.delete(control.id);
+    }
+    const fichaEnlazada = document.getElementById(url.hash.slice(1));
+    if (fichaEnlazada?.classList.contains('case-item') && fichaEnlazada.hidden) url.hash = '';
+    if (url.href !== location.href) history.replaceState(null, '', url);
+  }
+
+  function actualizar() {
+    const consulta = palabras(entrada.value);
+    let visibles = 0;
+
+    for (const entradaFicha of fichas) {
+      const coincide = contiene(entradaFicha.texto, consulta)
+        && (!anio.value || entradaFicha.anio === anio.value)
+        && (!sector.value || entradaFicha.sector === sector.value);
+      entradaFicha.ficha.hidden = !coincide;
+      visibles += Number(coincide);
+    }
+
+    const mensaje = visibles === fichas.length ? `${visibles} casos` : `${visibles} de ${fichas.length} casos`;
+    if (resultados.textContent !== mensaje) resultados.textContent = mensaje;
+    limpiar.hidden = entrada.value.length === 0;
+    limpiarFiltros.disabled = !anio.value && !sector.value;
+    descargar.disabled = visibles === 0;
+    vacio.hidden = visibles !== 0;
+    lista.hidden = visibles === 0;
+  }
+
+  function restaurarBusqueda() {
+    entrada.value = '';
+    actualizar();
+    entrada.focus();
+  }
+
+  function restaurarFiltros() {
+    anio.value = '';
+    sector.value = '';
+    actualizar();
+    persistirFiltros();
+  }
+
+  function abrirFicha() {
+    const fila = document.getElementById(location.hash.slice(1));
+    if (!fila?.classList.contains('case-item')) return;
+    if (fila.hidden) {
+      entrada.value = '';
+      restaurarFiltros();
+    }
+    fila.querySelector('details').open = true;
+    fila.scrollIntoView({ block: 'start' });
+  }
+
+  function descargarCsv() {
+    const filas = fichas.filter(({ ficha }) => !ficha.hidden).map(({ fecha, entidad, sector, caso, fuente }) => [fecha, entidad, sector, caso, fuente]);
+    filas.unshift(['Fecha de la fuente', 'Entidad', 'Sector', 'Caso', 'Fuente pública']);
+    const celda = (valor) => {
+      const seguro = /^[\s]*[=+@-]/u.test(valor) || /^[\t\r\n]/u.test(valor) ? `'${valor}` : valor;
+      return `"${seguro.replaceAll('"', '""')}"`;
+    };
+    const contenido = filas.map((fila) => fila.map(celda).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF', contenido, '\r\n'], { type: 'text/csv;charset=utf-8' }));
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = 'brechas-uruguay.csv';
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  entrada.addEventListener('input', actualizar);
+  entrada.addEventListener('search', actualizar);
+  limpiar.addEventListener('click', restaurarBusqueda);
+  filtros.addEventListener('change', () => {
+    actualizar();
+    persistirFiltros();
+  });
+  limpiarFiltros.addEventListener('click', () => {
+    restaurarFiltros();
+    anio.focus();
+  });
+  document.querySelector('#ver-todos').addEventListener('click', () => {
+    entrada.value = '';
+    restaurarFiltros();
+    entrada.focus();
+  });
+  descargar.addEventListener('click', descargarCsv);
+  window.addEventListener('hashchange', abrirFicha);
+  document.querySelector('.search').hidden = false;
+  filtros.hidden = false;
+  descargar.hidden = false;
+  actualizar();
+  abrirFicha();
+})();

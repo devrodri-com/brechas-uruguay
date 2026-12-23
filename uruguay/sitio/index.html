@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Piloto de un registro de brechas de datos personales documentadas en Uruguay, con fuentes para cada caso.">
+  <title>Brechas Uruguay</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="registro.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#registro">Saltar al registro</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#inicio">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Brechas <strong>Uruguay</strong></span>
+      </a>
+      <nav aria-label="Principal">
+        <a href="#registro">Registro</a>
+        <a href="#criterios">Cómo se verifica</a>
+      </nav>
+      <span class="local">Piloto</span>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="intro" aria-labelledby="titulo">
+      <div class="shell intro-inner">
+        <div class="intro-content">
+          <h1 id="titulo">Brechas de datos<br class="desktop-break"> en Uruguay</h1>
+          <p class="intro-copy">Buscá una empresa u organismo para ver qué pasó, qué se confirmó y dónde se informó.</p>
+          <div class="search" role="search" aria-label="Buscar en el registro" hidden>
+            <label for="buscar">Buscar en el registro</label>
+            <div class="search-field">
+              <span class="search-icon" aria-hidden="true"></span>
+              <input id="buscar" type="search" autocomplete="off" maxlength="120" placeholder="Ej. Santander, Vía Trabajo o cédula" aria-controls="casos">
+              <button id="limpiar" type="button" hidden>Limpiar</button>
+            </div>
+          </div>
+        </div>
+        <aside class="coverage" aria-label="Alcance del piloto">
+          <div class="coverage-heading">Alcance del piloto</div>
+          <div class="coverage-period">2020<span aria-hidden="true">–</span><span class="sr-only"> a </span>2025</div>
+          <p>Fechas de los comunicados y resoluciones incluidos.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="registro" class="shell register" aria-labelledby="registro-titulo">
+      <div class="register-heading">
+        <h2 id="registro-titulo">Casos documentados</h2>
+      </div>
+      <div class="register-tools">
+        <fieldset id="filtros" class="filters" hidden>
+          <legend class="sr-only">Filtrar casos</legend>
+          <div class="filter-field">
+            <label for="anio">Año de la fuente</label>
+            <select id="anio" aria-controls="casos">
+              <option value="">Todos los años</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="sector">Sector</label>
+            <select id="sector" aria-controls="casos">
+              <option value="">Todos los sectores</option>
+            </select>
+          </div>
+          <button id="limpiar-filtros" class="text-button" type="button" disabled>Limpiar filtros</button>
+        </fieldset>
+        <div class="register-meta">
+          <p id="resultados" class="result-count" role="status">6 casos</p>
+          <button id="descargar-csv" class="text-button" type="button" hidden>Descargar CSV</button>
+        </div>
+      </div>
+      <div class="register-table">
+        <div class="table-head" aria-hidden="true">
+          <span>Fecha de la fuente</span><span>Entidad y caso</span><span>Sector</span>
+        </div>
+        <ul id="casos" class="case-list">
+          <li id="mtss-via-trabajo-2025-06-06" class="case-item" data-search="ministerio de trabajo y seguridad social documento de identidad cedula">
+            <details>
+              <summary class="case-row">
+                <time datetime="2025-06-06">06 jun 2025</time>
+                <span class="case-title">
+                  <strong>MTSS · Vía Trabajo</strong>
+                  <span>Filtración de registros de la plataforma</span>
+                </span>
+                <span class="sector">Administración pública</span>
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="case-details">
+                <p>El Ministerio de Trabajo y Seguridad Social confirmó que la información publicada correspondía a registros de Vía Trabajo y que hubo una filtración de datos personales.</p>
+                <p><strong>Alcance informado.</strong> El comunicado preliminar mencionó posibles documentos de identidad, nombres y apellidos. El alcance completo seguía en investigación.</p>
+                <div class="case-links">
+                  <a class="source" href="https://www.gub.uy/ministerio-trabajo-seguridad-social/comunicacion/noticias/mtss-toma-medidas-tras-incidente-seguridad-via-trabajo">Comunicado del MTSS</a>
+                  <a class="case-link" href="#mtss-via-trabajo-2025-06-06">Enlace a esta ficha</a>
+                </div>
+              </div>
+            </details>
+          </li>
+          <li id="santander-2024-05-14" class="case-item" data-search="grupo santander banco clientes uruguay chile espana">
+            <details>
+              <summary class="case-row">
+                <time datetime="2024-05-14">14 may 2024</time>
+                <span class="case-title">
+                  <strong>Santander Uruguay</strong>
+                  <span>Acceso a información de clientes</span>
+                </span>
+                <span class="sector">Banca</span>
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="case-details">
+                <p>Grupo Santander confirmó que se accedió a información de clientes de Uruguay, Chile y España en una base alojada por un proveedor.</p>
+                <p><strong>Alcance informado.</strong> El banco informó que la base no contenía información transaccional ni credenciales de banca. El comunicado no desglosa los datos de clientes uruguayos.</p>
+                <div class="case-links">
+                  <a class="source" href="https://www.santander.com/es/stories/comunicado">Comunicado de Grupo Santander</a>
+                  <a class="case-link" href="#santander-2024-05-14">Enlace a esta ficha</a>
+                </div>
+              </div>
+            </details>
+          </li>
+          <li id="antel-2023-11-28" class="case-item" data-search="administracion nacional de telecomunicaciones resolucion 65/023 2021">
+            <details>
+              <summary class="case-row">
+                <time datetime="2023-11-28">28 nov 2023</time>
+                <span class="case-title">
+                  <strong>Antel</strong>
+                  <span>Acceso y copia de información personal</span>
+                </span>
+                <span class="sector">Telecomunicaciones</span>
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="case-details">
+                <p>La URCDP constató que hubo acceso no autorizado y copia de información personal de varias instituciones públicas y privadas. Antel detectó el incidente en agosto de 2021.</p>
+                <p><strong>Alcance informado.</strong> La resolución no determina el número de personas afectadas.</p>
+                <div class="case-links">
+                  <a class="source" href="https://www.gub.uy/unidad-reguladora-control-datos-personales/institucional/normativa/resolucion-n-65023">Resolución 65/023 de la URCDP</a>
+                  <a class="case-link" href="#antel-2023-11-28">Enlace a esta ficha</a>
+                </div>
+              </div>
+            </details>
+          </li>
+          <li id="mtop-2023-07-11" class="case-item" data-search="ministerio de transporte y obras publicas resolucion 36/023 2022">
+            <details>
+              <summary class="case-row">
+                <time datetime="2023-07-11">11 jul 2023</time>
+                <span class="case-title">
+                  <strong>MTOP</strong>
+                  <span>Datos personales afectados en archivos del ministerio</span>
+                </span>
+                <span class="sector">Administración pública</span>
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="case-details">
+                <p>La URCDP confirmó que un incidente de octubre de 2022 afectó datos personales contenidos en archivos y documentos del Ministerio de Transporte y Obras Públicas.</p>
+                <p><strong>Alcance informado.</strong> La resolución no desglosa los tipos de datos ni precisa cuántas personas resultaron afectadas.</p>
+                <div class="case-links">
+                  <a class="source" href="https://www.gub.uy/unidad-reguladora-control-datos-personales/sites/unidad-reguladora-control-datos-personales/files/2023-08/Res%2036-2023.pdf">Resolución 36/023 de la URCDP (PDF)</a>
+                  <a class="case-link" href="#mtop-2023-07-11">Enlace a esta ficha</a>
+                </div>
+              </div>
+            </details>
+          </li>
+          <li id="ues-2020-12-08" class="case-item" data-search="ues sa envios encomiendas resolucion 59/020 2019">
+            <details>
+              <summary class="case-row">
+                <time datetime="2020-12-08">08 dic 2020</time>
+                <span class="case-title">
+                  <strong>UES</strong>
+                  <span>Comunicación indebida de datos personales</span>
+                </span>
+                <span class="sector">Logística</span>
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="case-details">
+                <p>La URCDP constató que el denunciante obtuvo datos personales en 2019 y determinó que esa comunicación de información fue ilegítima.</p>
+                <p><strong>Alcance informado.</strong> La resolución menciona nombres y domicilios entre las categorías implicadas. La URCDP no constató una comunicación masiva.</p>
+                <div class="case-links">
+                  <a class="source" href="https://www.gub.uy/unidad-reguladora-control-datos-personales/institucional/normativa/resolucion-n-59020">Resolución 59/020 de la URCDP</a>
+                  <a class="case-link" href="#ues-2020-12-08">Enlace a esta ficha</a>
+                </div>
+              </div>
+            </details>
+          </li>
+          <li id="dac-2020-02-18" class="case-item" data-search="grupo agencia dac encomiendas resolucion 5/020">
+            <details>
+              <summary class="case-row">
+                <time datetime="2020-02-18">18 feb 2020</time>
+                <span class="case-title">
+                  <strong>DAC</strong>
+                  <span>Datos de terceros visibles en el rastreo de envíos</span>
+                </span>
+                <span class="sector">Logística</span>
+                <span class="chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="case-details">
+                <p>Una inspección de la URCDP constató que el sistema de rastreo de encomiendas mostraba datos personales de terceros.</p>
+                <p><strong>Alcance informado.</strong> La resolución identifica datos visibles como nombres, domicilios y firmas. No establece una extracción masiva.</p>
+                <div class="case-links">
+                  <a class="source" href="https://www.gub.uy/unidad-reguladora-control-datos-personales/institucional/normativa/resolucion-n-5020">Resolución 5/020 de la URCDP</a>
+                  <a class="case-link" href="#dac-2020-02-18">Enlace a esta ficha</a>
+                </div>
+              </div>
+            </details>
+          </li>
+        </ul>
+        <div id="sin-resultados" class="empty" hidden>
+          <p>No encontramos casos con esta búsqueda y filtros.</p>
+          <button id="ver-todos" type="button">Ver todos los casos</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="criterios" class="shell criteria" aria-labelledby="criterios-titulo">
+      <h2 id="criterios-titulo">Cómo se verifica</h2>
+      <div>
+        <p>Cada ficha parte de una confirmación pública de la entidad o de la Unidad Reguladora y de Control de Datos Personales (URCDP). La fecha del listado corresponde al comunicado o a la resolución.</p>
+        <p>El piloto reúne una selección de casos. Consultá la fuente de cada ficha para ver qué se confirmó y a quiénes alcanza.</p>
+      </div>
+    </section>
+
+    <section id="ayuda" class="shell criteria" aria-labelledby="ayuda-titulo">
+      <h2 id="ayuda-titulo">Si recibiste un aviso</h2>
+      <div>
+        <p>Consultá el comunicado por un canal oficial de la entidad. Para ejercer tus derechos sobre tus datos o presentar una denuncia, podés recurrir a la URCDP.</p>
+        <ul class="reference-links">
+          <li><a href="https://www.gub.uy/unidad-reguladora-control-datos-personales/personas">Derechos sobre tus datos</a></li>
+          <li><a href="https://www.gub.uy/tramites/denuncias-unidad-reguladora-control-datos-personales-urcdp">Denuncias ante la URCDP</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="shell criteria" aria-labelledby="contexto-titulo">
+      <h2 id="contexto-titulo">Estadísticas de Uruguay</h2>
+      <div>
+        <p>CERTuy publica cifras nacionales por mes y tipo de incidente. Esas cifras incluyen varias clases de incidentes de seguridad. Las fichas de este registro documentan casos con información pública por entidad.</p>
+        <ul class="reference-links">
+          <li><a href="https://www.gub.uy/centro-nacional-respuesta-incidentes-seguridad-informatica/datos-y-estadisticas/estadisticas">Estadísticas de CERTuy</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>Brechas Uruguay · Piloto</span>
+      <a href="https://github.com/midudev/brechas.es">Basado en Brechas.es</a>
+      <a href="LICENSE.txt">Licencia MIT</a>
+    </div>
+  </footer>
+</body>
+</html>

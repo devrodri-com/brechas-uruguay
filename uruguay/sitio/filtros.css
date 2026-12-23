@@ -76,6 +76,7 @@
   border-bottom: 1px solid var(--border);
   font-size: .88rem;
   line-height: 1.3;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 .filter-option:last-child { border-bottom: 0; }
@@ -90,4 +91,26 @@
   .filter-trigger { gap: .38rem; }
   .filters .text-button { grid-column: 1 / -1; justify-self: start; }
   .filters .text-button:disabled { display: none; }
+}
+
+@media (max-height: 360px) {
+  #registro { container-type: inline-size; }
+
+  @container (max-width: 15rem) {
+    .filters { grid-template-columns: minmax(0, 1fr); }
+    .filter-menu {
+      /* Mantiene visible el contorno del botón y deja una fila completa. */
+      margin-block: 8px;
+      max-block-size: min(24rem, max(0px, calc((100dvb - anchor-size(height) - 32px) / 2)));
+      padding: 0 .25rem;
+      scroll-snap-type: block mandatory;
+    }
+    .filter-option {
+      gap: .4rem;
+      min-block-size: 44px;
+      padding: 0 .25rem;
+      line-height: 1.05;
+      scroll-snap-align: center;
+    }
+  }
 }

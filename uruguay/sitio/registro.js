@@ -48,6 +48,86 @@
   if (anios.includes(inicial.get('anio'))) anio.value = inicial.get('anio');
   if (sectores.includes(inicial.get('sector'))) sector.value = inicial.get('sector');
 
+  function mejorarFiltro(control) {
+    if (typeof HTMLElement.prototype.showPopover !== 'function'
+      || !CSS.supports('position-area', 'block-end span-inline-end')) return;
+
+    const campo = control.parentElement;
+    const etiqueta = control.labels[0];
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.id = `selector-${control.id}`;
+    boton.className = 'filter-trigger';
+    boton.setAttribute('aria-controls', 'casos');
+
+    const valor = document.createElement('span');
+    valor.id = `valor-${control.id}`;
+    boton.setAttribute('aria-labelledby', `${etiqueta.id} ${valor.id}`);
+    boton.append(valor);
+
+    const menu = document.createElement('div');
+    menu.id = `opciones-${control.id}`;
+    menu.className = 'filter-menu';
+    menu.setAttribute('popover', 'auto');
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-labelledby', etiqueta.id);
+    boton.setAttribute('popovertarget', menu.id);
+
+    const radios = Array.from(control.options, (opcion) => {
+      const fila = document.createElement('label');
+      fila.className = 'filter-option';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = menu.id;
+      radio.value = opcion.value;
+      fila.append(radio, opcion.label);
+      menu.append(fila);
+      return radio;
+    });
+
+    function sincronizar() {
+      valor.textContent = control.selectedOptions[0].label;
+      for (const radio of radios) radio.checked = radio.value === control.value;
+    }
+
+    function cerrar() {
+      menu.hidePopover();
+      boton.focus({ preventScroll: true });
+    }
+
+    menu.addEventListener('toggle', (evento) => {
+      if (evento.newState === 'open') menu.querySelector(':checked').focus();
+    });
+    campo.addEventListener('focusout', (evento) => {
+      const siguiente = evento.relatedTarget;
+      if (siguiente && !campo.contains(siguiente) && menu.matches(':popover-open')) {
+        menu.hidePopover();
+      }
+    });
+    menu.addEventListener('change', (evento) => {
+      evento.stopPropagation();
+      control.value = evento.target.value;
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    menu.addEventListener('click', (evento) => {
+      if (evento.detail > 0 && evento.target instanceof HTMLInputElement) cerrar();
+    });
+    menu.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Enter' && evento.key !== ' ') return;
+      evento.preventDefault();
+      evento.target.click();
+      cerrar();
+    });
+
+    etiqueta.htmlFor = boton.id;
+    control.after(boton, menu);
+    control.hidden = true;
+    return { boton, sincronizar };
+  }
+
+  const selectorAnio = mejorarFiltro(anio);
+  const selectorSector = mejorarFiltro(sector);
+
   function persistirFiltros() {
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
     const url = new URL(location.href);
@@ -74,6 +154,8 @@
 
     const mensaje = visibles === fichas.length ? `${visibles} casos` : `${visibles} de ${fichas.length} casos`;
     if (resultados.textContent !== mensaje) resultados.textContent = mensaje;
+    selectorAnio?.sincronizar();
+    selectorSector?.sincronizar();
     limpiar.hidden = entrada.value.length === 0;
     limpiarFiltros.disabled = !anio.value && !sector.value;
     descargar.disabled = visibles === 0;
@@ -131,7 +213,7 @@
   });
   limpiarFiltros.addEventListener('click', () => {
     restaurarFiltros();
-    anio.focus();
+    (selectorAnio?.boton ?? anio).focus();
   });
   document.querySelector('#ver-todos').addEventListener('click', () => {
     entrada.value = '';

@@ -6,6 +6,7 @@
   <meta name="description" content="Piloto de un registro de brechas de datos personales documentadas en Uruguay, con fuentes para cada caso.">
   <title>Brechas Uruguay</title>
   <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="filtros.css">
   <script src="registro.js" defer></script>
 </head>
 <body>
@@ -14,13 +15,12 @@
     <div class="shell header-inner">
       <a class="brand" href="#inicio">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span>Brechas <strong>Uruguay</strong></span>
+        <span class="brand-name">Brechas <span>Uruguay</span></span>
       </a>
-      <nav aria-label="Principal">
-        <a href="#registro">Registro</a>
+      <nav class="main-nav" aria-label="Principal">
+        <a class="nav-register" href="#registro">Registro</a>
         <a href="#criterios">Cómo se verifica</a>
       </nav>
-      <span class="local">Piloto</span>
     </div>
   </header>
 
@@ -28,7 +28,7 @@
     <section class="intro" aria-labelledby="titulo">
       <div class="shell intro-inner">
         <div class="intro-content">
-          <h1 id="titulo">Brechas de datos<br class="desktop-break"> en Uruguay</h1>
+          <h1 id="titulo">Brechas de datos en Uruguay</h1>
           <p class="intro-copy">Buscá una empresa u organismo para ver qué pasó, qué se confirmó y dónde se informó.</p>
           <div class="search" role="search" aria-label="Buscar en el registro" hidden>
             <label for="buscar">Buscar en el registro</label>
@@ -55,13 +55,13 @@
         <fieldset id="filtros" class="filters" hidden>
           <legend class="sr-only">Filtrar casos</legend>
           <div class="filter-field">
-            <label for="anio">Año de la fuente</label>
+            <label id="etiqueta-anio" for="anio">Año de la fuente</label>
             <select id="anio" aria-controls="casos">
               <option value="">Todos los años</option>
             </select>
           </div>
           <div class="filter-field">
-            <label for="sector">Sector</label>
+            <label id="etiqueta-sector" for="sector">Sector</label>
             <select id="sector" aria-controls="casos">
               <option value="">Todos los sectores</option>
             </select>
@@ -75,7 +75,10 @@
       </div>
       <div class="register-table">
         <div class="table-head" aria-hidden="true">
-          <span>Fecha de la fuente</span><span>Entidad y caso</span><span>Sector</span><span>Riesgo</span>
+          <span class="column-date">Fecha de la fuente</span>
+          <span>Entidad e incidente</span>
+          <span>Sector</span>
+          <span>Riesgo</span>
         </div>
         <ul id="casos" class="case-list">
           <li id="caso-caranchos-2026-12-10" class="case-item" data-search="fiscalia siniestros accidentes victimas">

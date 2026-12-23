@@ -15,15 +15,18 @@
   const lista = document.querySelector('#casos');
   const vacio = document.querySelector('#sin-resultados');
   const fichas = Array.from(lista.children, (ficha) => {
-    const fecha = ficha.querySelector('time').dateTime;
+    const fechaFuente = ficha.querySelector('time');
+    const fecha = fechaFuente.dateTime;
     return {
       ficha,
       fecha,
+      fechaTexto: fechaFuente.textContent.trim(),
       anio: fecha.slice(0, 4),
       sector: ficha.querySelector('.sector').textContent.trim(),
+      riesgo: ficha.querySelector('.risk-level').textContent.trim(),
       entidad: ficha.querySelector('.case-title strong').textContent.trim(),
       caso: ficha.querySelector('.case-title span').textContent.trim(),
-      fuente: ficha.querySelector('.source').href,
+      fuentes: Array.from(ficha.querySelectorAll('.source'), (enlace) => enlace.href),
       texto: normalizar(`${ficha.querySelector('summary').textContent} ${ficha.querySelector('.case-details').textContent} ${ficha.dataset.search ?? ''}`),
     };
   });
@@ -32,6 +35,14 @@
   const sectores = [...new Set(fichas.map((ficha) => ficha.sector))].sort((a, b) => a.localeCompare(b, 'es-UY'));
   for (const valor of anios) anio.add(new Option(valor, valor));
   for (const valor of sectores) sector.add(new Option(valor, valor));
+  if (fichas.length) {
+    const reciente = fichas.reduce((ultima, ficha) => ficha.fecha > ultima.fecha ? ficha : ultima);
+    const ultimaFuente = document.querySelector('#ultima-fuente');
+    ultimaFuente.dateTime = reciente.fecha;
+    ultimaFuente.textContent = reciente.fechaTexto;
+    const periodo = anios.length === 1 ? `de ${anios[0]}` : `de ${anios.at(-1)} a ${anios[0]}`;
+    document.querySelector('#periodo-fuentes').textContent = `Comunicados y resoluciones ${periodo}.`;
+  }
 
   const inicial = new URLSearchParams(location.search);
   if (anios.includes(inicial.get('anio'))) anio.value = inicial.get('anio');
@@ -95,8 +106,9 @@
   }
 
   function descargarCsv() {
-    const filas = fichas.filter(({ ficha }) => !ficha.hidden).map(({ fecha, entidad, sector, caso, fuente }) => [fecha, entidad, sector, caso, fuente]);
-    filas.unshift(['Fecha de la fuente', 'Entidad', 'Sector', 'Caso', 'Fuente pública']);
+    const filas = fichas.filter(({ ficha }) => !ficha.hidden)
+      .map(({ fecha, entidad, sector, riesgo, caso, fuentes }) => [fecha, entidad, sector, riesgo, caso, fuentes.join(' | ')]);
+    filas.unshift(['Fecha de la fuente', 'Entidad o caso', 'Sector', 'Riesgo orientativo', 'Caso', 'Fuentes públicas']);
     const celda = (valor) => {
       const seguro = /^[\s]*[=+@-]/u.test(valor) || /^[\t\r\n]/u.test(valor) ? `'${valor}` : valor;
       return `"${seguro.replaceAll('"', '""')}"`;

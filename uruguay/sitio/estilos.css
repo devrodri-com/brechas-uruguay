@@ -10,7 +10,7 @@
   --border: #d9e3f0;
   --paper: #fff;
   --accent: #ffd275;
-  --row-columns: 8.25rem minmax(0, 1fr) minmax(7rem, 12rem) 1rem;
+  --row-columns: 8.25rem minmax(0, 1fr) minmax(6.5rem, 10.25rem) minmax(6.5rem, 8.25rem) 1rem;
   --row-space: 1.25rem;
 }
 
@@ -28,7 +28,7 @@ button { cursor: pointer; }
 }
 
 .shell { width: min(72rem, calc(100% - 3rem)); margin-inline: auto; }
-.sr-only, .skip:not(:focus) {
+.sr-only, .risk-caption, .skip:not(:focus) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -197,6 +197,7 @@ button { cursor: pointer; }
 }
 .coverage-heading { color: #e0ecfa; font-size: .86rem; font-weight: 680; }
 .coverage-period {
+  display: block;
   margin-block: .45rem .7rem;
   color: #fff;
   font-size: clamp(1.75rem, 3.5vw, 2.55rem);
@@ -300,7 +301,7 @@ h2 { font-size: clamp(1.48rem, 2.7vw, 2rem); font-weight: 740; letter-spacing: -
 .case-title { display: grid; gap: .14rem; overflow-wrap: anywhere; }
 .case-title strong { font-size: 1.02rem; line-height: 1.28; }
 .case-title span { color: var(--muted); font-size: .89rem; line-height: 1.4; }
-.sector {
+.sector, .risk {
   justify-self: start;
   padding: .29rem .62rem;
   border-radius: .28rem;
@@ -310,6 +311,8 @@ h2 { font-size: clamp(1.48rem, 2.7vw, 2rem); font-weight: 740; letter-spacing: -
   font-weight: 670;
   line-height: 1.35;
 }
+.risk { background: #edf1f5; color: #445872; }
+.risk-high { background: #faebe6; color: #8e3024; }
 .chevron {
   justify-self: center;
   width: .5rem;
@@ -343,6 +346,19 @@ details[open] .chevron { margin-top: .18rem; transform: rotate(225deg); }
 }
 .criteria p { max-width: 65ch; color: var(--muted); line-height: 1.58; }
 .criteria p + p { margin-top: .6rem; }
+.criteria h3 { margin: 1.15rem 0 .45rem; font-size: 1.08rem; }
+.risk-guide {
+  display: grid;
+  gap: .35rem;
+  max-width: 65ch;
+  margin: .7rem 0 0;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.risk-guide > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .35rem .7rem; }
+.risk-guide dt { color: var(--ink); font-weight: 680; }
+.risk-guide dd { margin: 0; }
 .reference-links {
   display: flex;
   flex-wrap: wrap;
@@ -398,6 +414,8 @@ details[open] .chevron { margin-top: .18rem; transform: rotate(225deg); }
   .case-row time { grid-column: 1 / -1; grid-row: 1; }
   .case-title { grid-column: 1; grid-row: 2; }
   .sector { grid-column: 1; grid-row: 3; }
+  .risk { grid-column: 2; grid-row: 3; justify-self: end; }
+  .risk-caption { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .chevron { grid-column: 2; grid-row: 2; }
   .case-details { margin-left: 0; padding: .82rem .85rem 1rem; }
   .criteria { grid-template-columns: 1fr; }

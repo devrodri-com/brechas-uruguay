@@ -91,13 +91,84 @@
       for (const radio of radios) radio.checked = radio.value === control.value;
     }
 
-    function cerrar() {
-      menu.hidePopover();
-      boton.focus({ preventScroll: true });
+    function menuCentrado() {
+      return menu.classList.contains('filter-menu-viewport');
     }
 
+    const vista = window.visualViewport ?? window;
+
+    function limitesVentana() {
+      const { clientWidth, clientHeight } = document.documentElement;
+      return {
+        ancho: vista.width ?? clientWidth,
+        alto: vista.height ?? clientHeight,
+        izquierda: vista.offsetLeft ?? 0,
+        arriba: vista.offsetTop ?? 0,
+      };
+    }
+
+    function centrarMenu({ ancho, alto, izquierda, arriba }) {
+      menu.style.setProperty('--filter-view-x', `${izquierda + ancho / 2}px`);
+      menu.style.setProperty('--filter-view-y', `${arriba + alto / 2}px`);
+      menu.style.setProperty('--filter-view-width', `${ancho}px`);
+      menu.style.setProperty('--filter-view-height', `${alto}px`);
+      menu.classList.add('filter-menu-viewport');
+    }
+
+    function acomodarMenu() {
+      if (!menu.matches(':popover-open')) return;
+      const ventana = limitesVentana();
+      if (menuCentrado()) {
+        centrarMenu(ventana);
+        return;
+      }
+      const { top, right, bottom, left } = menu.getBoundingClientRect();
+      const estilo = getComputedStyle(menu);
+      const altoDisponible = menu.clientHeight - parseFloat(estilo.paddingBlockStart) - parseFloat(estilo.paddingBlockEnd);
+      if (top < ventana.arriba || bottom > ventana.arriba + ventana.alto
+        || left < ventana.izquierda || right > ventana.izquierda + ventana.ancho
+        || radios.some((radio) => radio.parentElement.offsetHeight > altoDisponible + 1)) {
+        centrarMenu(ventana);
+      }
+    }
+
+    function cerrar() {
+      const centrado = menuCentrado();
+      menu.hidePopover();
+      boton.focus({ preventScroll: true });
+      if (centrado) boton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    menu.addEventListener('beforetoggle', (evento) => {
+      if (evento.newState === 'open' && getComputedStyle(menu).getPropertyValue('--filter-menu-compact').trim() === '1') {
+        centrarMenu(limitesVentana());
+      }
+    });
     menu.addEventListener('toggle', (evento) => {
-      if (evento.newState === 'open') menu.querySelector(':checked').focus();
+      if (evento.newState === 'open') {
+        acomodarMenu();
+        vista.addEventListener('resize', acomodarMenu);
+        vista.addEventListener('scroll', acomodarMenu, { passive: true });
+        window.addEventListener('scroll', acomodarMenu, { passive: true });
+        menu.querySelector(':checked').focus({ preventScroll: true });
+      } else {
+        vista.removeEventListener('resize', acomodarMenu);
+        vista.removeEventListener('scroll', acomodarMenu);
+        window.removeEventListener('scroll', acomodarMenu);
+        menu.classList.remove('filter-menu-viewport');
+      }
+    });
+    menu.addEventListener('focusin', (evento) => {
+      const fila = evento.target.closest('.filter-option');
+      if (!fila || menu.scrollHeight <= menu.clientHeight) return;
+      requestAnimationFrame(() => {
+        if (!fila.contains(document.activeElement) || !menu.matches(':popover-open')) return;
+        const { top, bottom } = fila.getBoundingClientRect();
+        const inicio = menu.getBoundingClientRect().top + menu.clientTop;
+        const fin = inicio + menu.clientHeight;
+        if (top < inicio) menu.scrollTop += top - inicio;
+        else if (bottom > fin) menu.scrollTop += bottom - fin;
+      });
     });
     campo.addEventListener('focusout', (evento) => {
       const siguiente = evento.relatedTarget;
@@ -109,11 +180,17 @@
       evento.stopPropagation();
       control.value = evento.target.value;
       control.dispatchEvent(new Event('change', { bubbles: true }));
+      acomodarMenu();
     });
     menu.addEventListener('click', (evento) => {
       if (evento.detail > 0 && evento.target instanceof HTMLInputElement) cerrar();
     });
     menu.addEventListener('keydown', (evento) => {
+      if ((evento.key === 'Escape' || (evento.key === 'Tab' && evento.shiftKey)) && menuCentrado()) {
+        evento.preventDefault();
+        cerrar();
+        return;
+      }
       if (evento.key !== 'Enter' && evento.key !== ' ') return;
       evento.preventDefault();
       evento.target.click();

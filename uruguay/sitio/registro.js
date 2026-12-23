@@ -50,7 +50,8 @@
 
   function mejorarFiltro(control) {
     if (typeof HTMLElement.prototype.showPopover !== 'function'
-      || !CSS.supports('position-area', 'block-end span-inline-end')) return;
+      || !CSS.supports('position-area', 'block-end span-inline-end')
+      || !CSS.supports('max-block-size', 'anchor-size(height)')) return;
 
     const campo = control.parentElement;
     const etiqueta = control.labels[0];

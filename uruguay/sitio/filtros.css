@@ -53,11 +53,12 @@
   position-area: block-end span-inline-end;
   position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
   inset: auto;
-  margin: .35rem 0;
+  margin: .5rem 0;
   inline-size: max-content;
   min-inline-size: anchor-size(width);
   max-inline-size: min(19rem, calc(100vi - 2rem));
-  max-block-size: min(24rem, 55vb);
+  /* Reserva espacio para el botón y su foco aunque esté a media altura. */
+  max-block-size: min(24rem, max(0px, calc((100dvb - anchor-size(height) - 2rem) / 2)));
   padding: .22rem .36rem;
   border: 1px solid #a7b4bf;
   border-radius: .16rem;

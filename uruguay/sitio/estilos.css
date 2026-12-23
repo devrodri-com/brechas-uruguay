@@ -407,14 +407,14 @@ details[open] .chevron { margin-top: .18rem; transform: rotate(225deg); }
   .case-item:first-child { border-top: 0; }
   .case-item:first-child .case-row { border-radius: .68rem .68rem 0 0; }
   .case-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content);
     gap: .45rem .65rem;
     padding: .82rem .85rem;
   }
   .case-row time { grid-column: 1 / -1; grid-row: 1; }
   .case-title { grid-column: 1; grid-row: 2; }
   .sector { grid-column: 1; grid-row: 3; }
-  .risk { grid-column: 2; grid-row: 3; justify-self: end; }
+  .risk { grid-column: 2; grid-row: 3; justify-self: end; max-width: 100%; overflow-wrap: anywhere; }
   .risk-caption { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .chevron { grid-column: 2; grid-row: 2; }
   .case-details { margin-left: 0; padding: .82rem .85rem 1rem; }

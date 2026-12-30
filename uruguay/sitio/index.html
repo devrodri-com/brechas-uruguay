@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Piloto de un registro de brechas de datos personales documentadas en Uruguay, con fuentes para cada caso.">
+  <meta name="description" content="Registro público de brechas de datos personales documentadas en Uruguay, con fuentes y alcance para cada caso.">
   <title>Brechas Uruguay</title>
   <link rel="stylesheet" href="estilos.css">
   <link rel="stylesheet" href="filtros.css">
@@ -39,10 +39,11 @@
             </div>
           </div>
         </div>
-        <aside class="coverage" aria-label="Fechas de las fuentes">
+        <aside class="coverage" aria-label="Fechas del registro">
           <div class="coverage-heading">Fuente más reciente</div>
           <time id="ultima-fuente" class="coverage-period" datetime="2026-12-10">10 dic 2026</time>
           <p id="periodo-fuentes">Comunicados y resoluciones de 2020 a 2026.</p>
+          <p class="coverage-review">Última revisión editorial <time datetime="2026-12-29">29 dic 2026</time></p>
         </aside>
       </div>
     </section>
@@ -50,6 +51,7 @@
     <section id="registro" class="shell register" aria-labelledby="registro-titulo">
       <div class="register-heading">
         <h2 id="registro-titulo">Casos documentados</h2>
+        <a class="correction-link" href="#correcciones">Proponer una corrección</a>
       </div>
       <div class="register-tools">
         <fieldset id="filtros" class="filters" hidden>
@@ -317,8 +319,8 @@
     <section id="criterios" class="shell criteria" aria-labelledby="criterios-titulo">
       <h2 id="criterios-titulo">Cómo se verifica</h2>
       <div>
-        <p>Cada ficha parte de una confirmación pública de la entidad, una autoridad o un documento atribuido directamente a ellas. La fecha del listado corresponde a la fuente o a su actualización.</p>
-        <p>El piloto reúne una selección de casos. Consultá la fuente de cada ficha para ver qué se confirmó y a quiénes alcanza.</p>
+        <p>Cada ficha parte de una confirmación pública de la entidad, una autoridad o un documento atribuido directamente a ellas. La fecha del listado corresponde a la fuente de referencia de cada ficha.</p>
+        <p>El registro reúne una selección de casos. La fecha de revisión editorial indica cuándo se revisaron las fichas publicadas y sus fuentes.</p>
         <h3 id="criterio-riesgo">Qué significa Riesgo</h3>
         <p>Es una estimación editorial del daño posible para las personas según los datos confirmados. Refleja las categorías documentadas y puede revisarse con nueva información.</p>
         <dl class="risk-guide">
@@ -328,6 +330,11 @@
           <div><dt>Bajo</dt><dd>Un dato de contacto aislado, como solo el correo.</dd></div>
           <div><dt>Sin clasificar</dt><dd>La fuente deja sin precisar o confirmar los datos necesarios para estimarlo.</dd></div>
         </dl>
+        <h3 id="correcciones" tabindex="-1">Correcciones</h3>
+        <p>Si encontrás un error, incluí el enlace a la ficha, el dato a corregir y una fuente pública que lo respalde.</p>
+        <ul class="reference-links">
+          <li><a href="mailto:r.opalo@icloud.com?subject=Correcci%C3%B3n%20en%20Brechas%20Uruguay">Enviar corrección por correo</a></li>
+        </ul>
       </div>
     </section>
 
@@ -355,7 +362,8 @@
 
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <span>Brechas Uruguay · Piloto</span>
+      <span>Brechas Uruguay · Cobertura inicial</span>
+      <a href="https://github.com/devrodri-com/brechas-uruguay/tree/uruguay/uruguay" target="_blank" rel="noopener" aria-describedby="aviso-pestana-nueva">Código del registro</a>
       <a href="https://github.com/midudev/brechas.es" target="_blank" rel="noopener" aria-describedby="aviso-pestana-nueva">Basado en Brechas.es</a>
       <a href="LICENSE.txt">Licencia MIT</a>
     </div>

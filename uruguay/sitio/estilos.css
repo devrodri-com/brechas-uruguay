@@ -210,9 +210,25 @@ button { cursor: pointer; }
   line-height: 1.12;
 }
 .coverage p { color: var(--muted); font-size: .83rem; line-height: 1.5; }
+.coverage-review { margin-top: .24rem; }
+.coverage-review time { display: block; color: var(--navy); font-weight: 670; }
 
 .register { padding-top: 1.55rem; }
-.register-heading { margin-bottom: .77rem; }
+.register-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem 1rem;
+  margin-bottom: .77rem;
+}
+.correction-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  font-size: .86rem;
+  font-weight: 650;
+}
 h2 { font-size: clamp(1.38rem, 2.2vw, 1.72rem); font-weight: 700; letter-spacing: -.029em; }
 .register-tools {
   display: flex;
@@ -386,6 +402,7 @@ details[open] .chevron { margin-top: .18rem; transform: rotate(225deg); }
   }
   .coverage-period { font-size: .95rem; }
   .coverage p { width: 100%; font-size: .82rem; }
+  .coverage-review time { display: inline-block; margin-inline-start: .3em; }
   .register-tools { align-items: center; }
   .register-meta { width: 100%; justify-content: space-between; }
   .table-head { display: none; }

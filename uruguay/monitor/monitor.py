@@ -18,10 +18,13 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
-from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
+
+from fuentes_oficiales import (
+    ListadoBCU, ListadoInstitucional, RUTA_NOTICIA_BCU, texto_documento, texto_limpio,
+)
 
 
 @dataclass(frozen=True)
@@ -36,10 +39,15 @@ FUENTES = (
     Fuente("El País · Negocios", "https://www.elpais.com.uy/rss/negocios", "rss"),
     Fuente("URCDP · Noticias", "https://www.gub.uy/unidad-reguladora-control-datos-personales/comunicacion/noticias", "institucional"),
     Fuente("MIDES · Comunicados", "https://www.gub.uy/ministerio-desarrollo-social/comunicacion/comunicados", "institucional"),
+    Fuente("BCU · Sala de prensa", "https://www.bcu.gub.uy/Comunicaciones/Paginas/Sala-de-prensa.aspx", "bcu"),
+    Fuente("URCDP · Resoluciones", "https://www.gub.uy/unidad-reguladora-control-datos-personales/institucional/normativa?field_tipo_de_norma_target_id=23", "resoluciones"),
 )
 MONTEVIDEO = ZoneInfo("America/Montevideo")
 MAX_BYTES = 1_000_000
+MAX_BYTES_SALA_BCU = 3_000_000
+MAX_PAGINAS_URCDP = 20
 AGENTE = "BrechasUruguayMonitor/1.0"
+ERRORES_FUENTE = (OSError, ValueError, ET.ParseError, http.client.HTTPException)
 EXPOSICION = re.compile(
     r"\b(?:filtracion(?:es)?|exposicion|robo|sustraccion|fuga|divulgacion) (?:de )?(?:datos|informacion)\b"
     r"|\bdatos (?:personales )?(?:filtrados|expuestos|comprometidos|robados)\b"
@@ -53,11 +61,12 @@ GENERAL = re.compile(
     r"\b(?:simulacro|simulacion|ejercicio de ciberseguridad|curso|taller|capacitacion"
     r"|como reportar|pautas para reportar|guia para|alerta de vulnerabilidad|cve-\d{4}-\d+)\b"
 )
+RESOLUCION_RELEVANTE = re.compile(r"\b(?:denuncias?|vulneraciones? de seguridad|comunicacion de datos|acceso indebido)\b")
+COMUNICACION_SIN_CONSENTIMIENTO = re.compile(
+    r"\b(?:comunicacion|divulgacion|cesion|publicacion|transferencia) de (?:los )?datos"
+    r"(?: personales)?(?: a terceros)?[,]? sin (?:el )?consentimiento\b"
+)
 NOMBRES = {fuente.nombre: fuente for fuente in FUENTES}
-
-
-def texto_limpio(texto):
-    return " ".join(texto.split())
 
 
 def normalizar(texto):
@@ -71,8 +80,17 @@ def url_estable(fuente, enlace):
     if (partes.scheme != "https" or partes.netloc != origen.netloc or not partes.path.strip("/")
             or partes.path == origen.path or any(c.isspace() for c in partes.path)):
         raise ValueError("enlace fuera del sitio de la fuente")
-    if fuente.tipo == "institucional" and not partes.path.startswith(origen.path + "/"):
+    if fuente.tipo == "bcu":
+        identificadores = [valor for clave, valor in parse_qsl(partes.query, keep_blank_values=True)
+                           if clave == "noticia"]
+        if (partes.path != RUTA_NOTICIA_BCU or len(identificadores) != 1
+                or not re.fullmatch(r"[0-9]+", identificadores[0])):
+            raise ValueError("enlace fuera de los comunicados del BCU")
+        return urlunsplit(("https", partes.netloc, partes.path, urlencode({"noticia": identificadores[0]}), ""))
+    if fuente.tipo in ("institucional", "resoluciones") and not partes.path.startswith(origen.path + "/"):
         raise ValueError("enlace fuera del listado institucional")
+    if fuente.tipo == "resoluciones" and not partes.path.startswith(origen.path + "/resolucion-"):
+        raise ValueError("enlace fuera de las resoluciones de la URCDP")
     parametros = sorted(
         (clave, valor) for clave, valor in parse_qsl(partes.query, keep_blank_values=True)
         if not clave.lower().startswith("utm_") and clave.lower() not in ("fbclid", "gclid")
@@ -89,13 +107,13 @@ class RedireccionMismoSitio(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def descargar(fuente):
-    solicitud = urllib.request.Request(fuente.url, headers={"User-Agent": AGENTE})
+def descargar(url, max_bytes=MAX_BYTES):
+    solicitud = urllib.request.Request(url, headers={"User-Agent": AGENTE})
     cliente = urllib.request.build_opener(RedireccionMismoSitio())
     with cliente.open(solicitud, timeout=10) as respuesta:
-        contenido = respuesta.read(MAX_BYTES + 1)
-        if len(contenido) > MAX_BYTES:
-            raise ValueError("la fuente supera 1 MB")
+        contenido = respuesta.read(max_bytes + 1)
+        if len(contenido) > max_bytes:
+            raise ValueError(f"la respuesta supera el límite de {max_bytes} bytes")
         return contenido
 
 
@@ -126,46 +144,6 @@ def entradas_rss(contenido):
     return entradas
 
 
-class ListadoInstitucional(HTMLParser):
-    def __init__(self, ruta):
-        super().__init__()
-        self.ruta = ruta
-        self.actual = None
-        self.captura = None
-        self.entradas = []
-
-    def handle_starttag(self, tag, attrs):
-        atributos = dict(attrs)
-        if tag == "article" and (atributos.get("about") or "").startswith(self.ruta + "/"):
-            self.actual = {"titulo": [], "fecha": [], "extracto": [], "enlace": ""}
-        if self.actual is None or self.captura is not None:
-            return
-        if tag == "a" and "bookmark" in (atributos.get("rel") or "").split():
-            self.actual["enlace"] = atributos.get("href") or ""
-            self.captura = (tag, "titulo")
-        elif "Box-info" in (atributos.get("class") or "").split() and not self.actual["fecha"]:
-            self.captura = (tag, "fecha")
-        elif tag == "p" and not self.actual["extracto"]:
-            self.captura = (tag, "extracto")
-
-    def handle_data(self, data):
-        if self.captura is not None:
-            self.actual[self.captura[1]].append(data)
-
-    def handle_endtag(self, tag):
-        if self.captura is not None and self.captura[0] == tag:
-            self.captura = None
-        if tag == "article" and self.actual is not None:
-            titulo = texto_limpio("".join(self.actual["titulo"]))
-            enlace = self.actual["enlace"]
-            if not titulo or not enlace:
-                raise ValueError("un anuncio institucional no tiene título o enlace")
-            publicado = datetime.strptime("".join(self.actual["fecha"]).strip(), "%d/%m/%Y").date()
-            self.entradas.append((titulo, enlace, publicado, "".join(self.actual["extracto"])))
-            self.actual = None
-            self.captura = None
-
-
 def motivo(titulo, extracto):
     titular = normalizar(titulo)
     if GENERAL.search(titular):
@@ -178,26 +156,100 @@ def motivo(titulo, extracto):
     return None
 
 
-def consultar(fuente, desde, hoy):
-    contenido = descargar(fuente)
+def entradas_urcdp(fuente, desde, hoy):
+    entradas = []
+    errores = []
+    mes = desde.replace(day=1)
+    while mes <= hoy:
+        for pagina in range(MAX_PAGINAS_URCDP):
+            url = f"{fuente.url}&year={mes.year}&month={mes:%m}&page={pagina}"
+            lector = ListadoInstitucional(urlsplit(fuente.url).path, resoluciones=True)
+            try:
+                lector.feed(descargar(url).decode("utf-8"))
+                lector.close()
+                if lector.filtro_invalido:
+                    raise ValueError("la URCDP rechazó el filtro de fechas")
+                if not lector.entradas and (pagina or lector.tiene_listado or lector.tiene_siguiente
+                                           or not (lector.tiene_encabezado and lector.tiene_paginacion)):
+                    raise ValueError("no se pudo leer el listado de resoluciones de la URCDP")
+            except ERRORES_FUENTE as error:
+                errores.append(f"Listado {mes:%Y-%m}, página {pagina + 1}: {error}")
+                break
+            entradas.extend(lector.entradas)
+            if not lector.tiene_siguiente:
+                break
+        else:
+            errores.append(f"Listado {mes:%Y-%m}: se alcanzó el límite de {MAX_PAGINAS_URCDP} páginas")
+        mes = (mes + timedelta(days=32)).replace(day=1)
+    return entradas, errores
+
+
+def obtener_entradas(fuente, desde, hoy):
+    if fuente.tipo == "resoluciones":
+        return entradas_urcdp(fuente, desde, hoy)
     if fuente.tipo == "rss":
-        entradas = entradas_rss(contenido)
+        return entradas_rss(descargar(fuente.url)), []
+    if fuente.tipo == "bcu":
+        lector = ListadoBCU()
+        contenido = descargar(fuente.url, MAX_BYTES_SALA_BCU)
     else:
-        parser = ListadoInstitucional(urlsplit(fuente.url).path)
-        parser.feed(contenido.decode("utf-8"))
-        parser.close()
-        entradas = parser.entradas
-        if not entradas:
-            raise ValueError("no se encontró la estructura del listado institucional")
+        lector = ListadoInstitucional(urlsplit(fuente.url).path)
+        contenido = descargar(fuente.url)
+    lector.feed(contenido.decode("utf-8-sig"))
+    lector.close()
+    if not lector.entradas:
+        raise ValueError("no se encontró la estructura del listado institucional")
+    return lector.entradas, []
+
+
+def clasificar_documento(fuente, titulo, extracto, url):
+    if fuente.tipo == "bcu":
+        cuerpo = texto_limpio(texto_documento(descargar(url), "section", "panel-heading-description"))
+        if normalizar(titulo) == "comunicado del banco central del uruguay" and extracto:
+            titulo = f"{titulo} · {extracto}"
+        razon = motivo(titulo, f"{extracto} {cuerpo}")
+        contexto = normalizar(cuerpo)
+        if (not razon and "sistemas informaticos estan afectados" in contexto
+                and "medida preventiva" in contexto):
+            razon = "Mención de afectación de sistemas"
+        return titulo, razon
+
+    cuerpo = texto_limpio(texto_documento(descargar(url), "div", "Page-document"))
+    if COMUNICACION_SIN_CONSENTIMIENTO.search(normalizar(cuerpo)):
+        return titulo, "Mención de comunicación de datos sin consentimiento"
+    return titulo, motivo(titulo, f"{extracto} {cuerpo}")
+
+
+def consultar(fuente, desde, hoy):
+    entradas, errores = obtener_entradas(fuente, desde, hoy)
     candidatos = []
     for titulo, enlace, fecha, extracto in entradas:
-        if desde <= fecha <= hoy and (razon := motivo(titulo, extracto)):
+        if not desde <= fecha <= hoy:
+            continue
+        titulo, extracto = texto_limpio(titulo), texto_limpio(extracto)
+        razon = motivo(titulo, extracto)
+        if fuente.tipo == "resoluciones":
+            contexto = normalizar(f"{titulo} {extracto}")
+            if (normalizar(extracto).startswith("se resuelve la inscripcion")
+                    or not (razon or RESOLUCION_RELEVANTE.search(contexto))):
+                continue
+        if fuente.tipo in ("bcu", "resoluciones"):
+            url = None
+            try:
+                url = url_estable(fuente, enlace)
+                titulo, razon = clasificar_documento(fuente, titulo, extracto, url)
+            except ERRORES_FUENTE as error:
+                errores.append(f"{url or 'enlace del listado'}: {error}")
+                continue
+        elif razon:
+            url = url_estable(fuente, enlace)
+        if razon:
             candidatos.append({
-                "titulo": texto_limpio(titulo), "url": url_estable(fuente, enlace),
+                "titulo": titulo, "url": url,
                 "fecha": fecha.isoformat(), "fuente": fuente.nombre,
                 "motivo": razon, "estado": "pendiente",
             })
-    return len(entradas), candidatos
+    return len(entradas), candidatos, errores
 
 
 def identificar(url):
@@ -282,7 +334,7 @@ def generar_informe(estado):
 </style>
 <main>
   <header><h1>Revisión editorial</h1>
-    <p>Brechas Uruguay · Cola local de noticias y comunicados para verificar.</p>
+    <p>Brechas Uruguay · Cola local de noticias, comunicados y resoluciones para verificar.</p>
     <p>Antes de incorporar un caso, verificá que la fuente confirme una exposición de datos personales vinculada a Uruguay.</p>
   </header>
   <section><h2>Pendientes de revisar ({len(pendientes)})</h2>
@@ -306,8 +358,8 @@ def reconsultar(estado, dias):
         trabajos = [(fuente, executor.submit(consultar, fuente, desde, hoy)) for fuente in FUENTES]
         for fuente, trabajo in trabajos:
             try:
-                leidos, encontrados = trabajo.result()
-            except (OSError, ValueError, ET.ParseError, http.client.HTTPException) as error:
+                leidos, encontrados, errores = trabajo.result()
+            except ERRORES_FUENTE as error:
                 fallos += 1
                 resultado = f"Error: {error}"
                 print(f"{fuente.nombre} · {resultado}", file=sys.stderr)
@@ -319,6 +371,11 @@ def reconsultar(estado, dias):
                         incorporados += 1
                 nuevos += incorporados
                 resultado = f"{leidos} publicaciones leídas · {incorporados} candidatos nuevos"
+                if errores:
+                    fallos += 1
+                    resultado += f" · Lecturas con error: {len(errores)}"
+                    for error in errores:
+                        print(f"{fuente.nombre} · {error}", file=sys.stderr)
                 print(f"{fuente.nombre} · {resultado}")
             consultas.append({"nombre": fuente.nombre, "resultado": resultado})
     estado["fecha_consulta"] = ahora.isoformat(timespec="seconds")
